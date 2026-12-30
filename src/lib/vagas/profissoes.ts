@@ -1,0 +1,92 @@
+import { norm } from './geo';
+// Classifica pelo título. A primeira regra que casar vence, por isso as
+// específicas vêm antes. Título sem regra fica sem profissão, nunca "chutado".
+export const AREAS: Record<string, string> = {
+  tecnologia: 'Tecnologia', dados: 'Dados e IA', produto: 'Produto', design: 'Design', vendas: 'Vendas', marketing: 'Marketing',
+  atendimento: 'Atendimento e sucesso do cliente', financas: 'Finanças', rh: 'Pessoas e RH', juridico: 'Jurídico e compliance',
+  operacoes: 'Operações e logística', engenharia: 'Engenharia e manufatura', saude: 'Saúde e ciência', administrativo: 'Administrativo', educacao: 'Educação',
+  hotelaria: 'Hotelaria e alimentação', construcao: 'Construção e manutenção', servicos: 'Limpeza e segurança', agro: 'Agro e meio ambiente',
+};
+const R: [RegExp, string, string][] = [
+  // Profissões de palavra inequívoca, em português, espanhol, inglês e alemão
+  [/segurança (do|no) trabalho|prevenci[oó]n de riesgos|\b(hse|sst|ehs|sesmt)\b|health (and|&) safety|seguridad (industrial|y salud)/i, 'Segurança do trabalho', 'engenharia'],
+  [/ciberseguran|(segurança|seguridad) (cibern|d[aeo]s? (informaç|redes|dados|ti\b))|cibern[eé]tic/i, 'Segurança da informação', 'tecnologia'],
+  [/enfermeir|enfermagem|enfermer[oa]|\bnurs(e|ing)\b|krankenpfleg|cuidador|caregiver/i, 'Enfermagem e cuidados', 'saude'],
+  [/farm[aá]cia|terapeuta|instrumentador|\bopt?ometr|laboratorista/i, 'Saúde', 'saude'],
+  [/m[eé]dic[oa]s?\b|fisioterap|psic[oó]log|nutricion|dentista|odont[oó]|farmac[eê]utic|biom[eé]dic|fonoaudi|veterin|radiolog|assistente social|physician|medical science/i, 'Saúde', 'saude'],
+  [/a[cç]ougueir|padaria|salgadeir|pizzaiol|churrasqueir|chapeir|merendeir|atendente de (restaurante|lanchonete|cafeteria)/i, 'Cozinha e restaurante', 'hotelaria'],
+  [/cozinh|cocin|gar[cç]o[nm]\b|garz[oó]n|\bcumi[mn]\b|\bhostess|garçonete|barman|bartender|barista|copeir|confeit|padeir|chef\b(?! d[eu]? ?(projet|produit|service|chantier|secteur|rayon|équipe))|\bcook\b|\bkoch\b|\bköch|kellner|meser[oa]\b|waiter|waitress|\bcommis\b|sommelier|alimentos (&|e|y) bebidas|food (&|and) beverage|\ba&b\b/i, 'Cozinha e restaurante', 'hotelaria'],
+  [/camareir|camarist|mucama|arrumad(or|eira)|\bandares\b|ama de llaves|governança|bell ?(boy|man)|(supervis|coordenad|agente|analista).*(reserva|recep[cç])|housekeep|governan(ta|ça d[eo] hotel)|anfitri|concierge|h[oó]spede|hospedagem|mensageiro|recep(cionista|ção|ción|tion).*(hotel|noturn|noite)|hotel.*recep|front (office|desk)|guest (service|relation|experience)|ibis|novotel|mercure|sofitel|pullman/i, 'Hotelaria', 'hotelaria'],
+  [/lavador|higieniza|limpeza|serviços gerais|limpieza|zelador|faxineir|jardineir|lavander|\bcleaner|janitor|steward\b/i, 'Limpeza e conservação', 'servicos'],
+  [/^segurança\b(?! d[aeo])|control(e|ador(\(a\)|a)?) de acesso|agente de (portaria|prote[cç]ão|segurança)|fiscal de (loja|piso|prevenção)|vigilante|\bvigia\b|porteir[oa]|segurança patrimonial|prevenção de perdas|loss prevention|security guard|guardia de seguridad/i, 'Segurança patrimonial', 'servicos'],
+  [/safrista|tratorista|colheitadeira|ordenha|trabalhador rural|t[eé]cnic[oa] agr|agr[oô]n[oô]m|agr[íi]col|agropecu|lavoura|fazenda|zootecn|florestal|\bharvest|\bseeds?\b|sementes|semillas/i, 'Agronegócio', 'agro'],
+  [/meio ambiente|ambiental|sustentab|sostenib|environmental (specialist|consultant|scientist|manager)|saneamento|resíduos/i, 'Meio ambiente', 'agro'],
+  [/pedreir|carpinteir|pintor[a]?\b|encanador|mestre de obras|servente|engenheir[oa] civil|ingenier[oa] civil|\bobras?\b|constru(ção|cción|ction)|top[oó]graf|quantity survey|arquitet[oa](?!.*(software|soluç|dados|sistema|cloud|nuvem|\bti\b))|bauleiter|bauingenieur/i, 'Construção civil', 'construcao'],
+  [/funileir|serralheir|borracheir|marceneir|vidraceir|ar[- ]condicionado|instalador|montador de (m[oó]veis|andaime)|(?<!engenh\w* )mec[aâ]nic[oa]\b(?!.*(engenh|projet))/i, 'Manutenção', 'construcao'],
+  [/manuten[cç]|mantenimiento|maintenance|eletricist|electricist|electrician|plumber|soldador|caldeir|mec[aâá]nic[oa] (de|industrial|i+\b|j[uú]nior|pleno|s[eê]nior)|t[eé]cnic[oa].*(mec[aâá]nic|el[eé]tr|refrigera)|facilities/i, 'Manutenção', 'construcao'],
+  [/ajudante de (carga|motorista|entrega|dep[oó]sito)|carga e descarga|separador|carregador|manobrista|orientador de p[aá]tio/i, 'Logística', 'operacoes'],
+  [/empilhadeira|almoxarif|estoquista|conferente|expedição|entregador|motoboy|motorista|conductor\b|chofer|armaz[eéê]m|almac[eé]n|log[íi]stic|aduan|customs|freight|importa(ção|ción|tion)|exporta(ção|ción|tion)|com[eé]rcio exterior|transporte/i, 'Logística', 'operacoes'],
+  [/arquitetura (de|em) (ti|software|sistemas|soluç)|\b(tech|technical) (lead|leader|manager)\b|flutter/i, 'Engenharia de software', 'tecnologia'],
+  [/(engenheir|desenvolvedor|arquitet|ingenier)[oa]? (de )?(software|sistemas|soluções|soluciones)|\bdesarrollador/i, 'Engenharia de software', 'tecnologia'],
+  [/\b(sales|solutions?|pre-?sales|customer|partner|forward deployed) (engineer|architect)|solutions? consultant|pré-vendas/i, 'Engenharia de soluções', 'vendas'],
+  [/recruit|talent (acquisition|partner|sourc)|sourcer|recrutad/i, 'Recrutamento', 'rh'],
+  [/account executive|executiv[oa] de (contas|vendas)/i, 'Executivo(a) de contas', 'vendas'],
+  [/account (director|partner|development|lead)|\bseller\b|deal desk|renewals/i, 'Gestão de contas', 'vendas'],
+  [/account manag|gerente de contas|key account|relationship manager|gerente de relacionamento/i, 'Gestão de contas', 'vendas'],
+  [/(sales|business) development|\b(sdr|bdr)\b/i, 'Desenvolvimento de negócios', 'vendas'],
+  [/customer success|sucesso do cliente/i, 'Sucesso do cliente', 'atendimento'],
+  [/machine learning|deep learning|\b(ml|ai|ki|ia)\b.*(engineer|research|scientist|developer|entwickler|engenheir)|applied scien|(research|ai) (engineer|scientist)|inteligência artificial/i, 'Machine learning e IA', 'dados'],
+  [/data scien|cientista de dados/i, 'Ciência de dados', 'dados'],
+  [/data (engineer|architect|platform)|analytics engineer|engenheir[oa] de dados|dateningenieur/i, 'Engenharia de dados', 'dados'],
+  [/data analy|business intelligence|\bbi\b|analista de dados|datenanaly|analytics/i, 'Análise de dados', 'dados'],
+  [/security|segurança da informação|cyber|sicherheit.*it|it-sicherheit|penetration/i, 'Segurança da informação', 'tecnologia'],
+  [/devops|\bsre\b|site reliability|infrastructure|platform engineer|cloud (engineer|architect)|infraestrutura|system(s)? (engineer|administrator)|systemadministrator|network engineer|netzwerk/i, 'DevOps e infraestrutura', 'tecnologia'],
+  [/\bqa\b|quality assurance|test (engineer|automation)|sdet|softwaretest/i, 'Qualidade de software', 'tecnologia'],
+  [/front-?end/i, 'Desenvolvimento front-end', 'tecnologia'],
+  [/back-?end/i, 'Desenvolvimento back-end', 'tecnologia'],
+  [/full-?\s?stack/i, 'Desenvolvimento full stack', 'tecnologia'],
+  [/\b(ios|android|mobile)\b.*(engineer|developer|desenvolvedor|entwickler)|(engineer|developer).*\b(ios|android|mobile)\b/i, 'Desenvolvimento mobile', 'tecnologia'],
+  [/engineering manager|manager,? engineering|(director|head|vp).*engineering|gerente de engenharia/i, 'Liderança de engenharia', 'tecnologia'],
+  [/mechanical|electrical|manufactur|hardware|avionics|propulsion|welder|machinist|cnc|structur(al|es) (engineer|tech)|build engineer|mechatronik|elektr(o|iker|onik)|maschinenbau|konstrukteur|bauleiter|bauingenieur|technician|techniker|produktion|supply chain engineer|(quality|environmental|process|industrial|civil|design|test) engineer|hygienist|construction|arbeitssicherheit/i, 'Engenharia e manufatura', 'engenharia'],
+  [/analista (de |em )?(sistemas|suporte|infra|implantação)|suporte (de |em |a )?(ti\b|sistemas)|t[eé]cnic[oa] (de |em )?(inform[aá]tica|ti\b|suporte)/i, 'Suporte e sistemas de TI', 'tecnologia'],
+  [/software|developer|programmer|desenvolvedor|entwickler|programador|\bswe\b|web engineer|fachinformatiker|java\b|python|\.net|(product|systems?|staff|principal|senior|kernel|compiler|network|production|integration) engineer/i, 'Engenharia de software', 'tecnologia'],
+  [/it[- ](support|specialist|admin|consultant|berater|manager|projekt)|help ?desk|suporte técnico|technical support|support engineer|\bsap\b|servicenow|salesforce/i, 'Suporte e sistemas de TI', 'tecnologia'],
+  [/implementation|deployment|technical (services|account)|enterprise architect|software architect|technical writer/i, 'Implantação e serviços técnicos', 'tecnologia'],
+  [/product manag|product owner|gerente de produto|head of product|group product|produktmanag/i, 'Gestão de produto', 'produto'],
+  [/design(er)?\b|\bux\b|\bui\b|creative director|user research/i, 'Design e UX', 'design'],
+  [/\bdireito\b|legal|counsel|lawyer|attorney|advogad|jurist|juríd|rechts|paralegal/i, 'Jurídico', 'juridico'],
+  [/compliance|\baml\b|\bkyc\b|\brisk\b|fraud|risco|regulatory/i, 'Risco e compliance', 'juridico'],
+  [/accountant|accounting|contador|contábil|buchhalt|bilanz|payroll|\btax\b|steuer|audit/i, 'Contabilidade e impostos', 'financas'],
+  [/financ|treasury|investment|banker|controller|controlling|crédito|credit\b|fp&a|procurement|sourcing|economist|einkäufer|invest/i, 'Finanças', 'financas'],
+  [/(analista|assistente|auxiliar|departamento|coordenador[a]?|gerente|escrita|est[aá]gio).{0,20}\bfiscal\b|financeir|faturamento|tesourar|cobrança|cobranza|controladoria|compras\b|comprador|suprimentos|analista fiscal|contabilidad/i, 'Finanças', 'financas'],
+  [/marketing|\bseo\b|content|social media|brand|growth|communications?|copywriter|redator|\bpr\b|kommunikation/i, 'Marketing e conteúdo', 'marketing'],
+  [/jornalist|fot[oó]graf|audiovisual|eventos\b|publicidade|comunicação/i, 'Comunicação e eventos', 'marketing'],
+  [/folha de pagamento|departamento pessoal|\brh\b|recrutamento|seleção|selección|treinamento e desenvolvimento/i, 'Recursos humanos', 'rh'],
+  [/human resources|\bhr\b|people (partner|operations|ops)|personal(referent|sachbearbeiter|leiter)|recursos humanos|hrbp/i, 'Recursos humanos', 'rh'],
+  [/customer (support|service|experience|care)|support (specialist|agent|representative)|atendimento|kundenservice|kundenberat|call center/i, 'Atendimento ao cliente', 'atendimento'],
+  [/repositor|hortifruti|frente de (caixa|loja)|(gerente|agente|assistente|consultor[a]?|executiv[oa]) (de|do) (neg[oó]cios|ag[eê]ncia|expansão|relacionamento)|consultor(\(a\)|a)? .*(ve[ií]culos|acess[oó]rios|viage)|atendente de (balcão|loja)|corretor|promotor|representante|consultor[a]? (t[eé]cnic[oa]-? ?)?comercial|consultor[a]? de vendas|\bcaixa\b|balconista|\bloja\b|\btienda\b|\brtv\b|ventas|vendeu(r|se)/i, 'Vendas', 'vendas'],
+  [/sales|vendas|vendedor|vertrieb|verkäufer|verkauf|comercial|revenue|außendienst|filialleit|retail|\bstore\b|quereinsteiger|partnerships?|partner manager/i, 'Vendas', 'vendas'],
+  [/nurse|physician|clinical|medical|pflege|arzt|ärzt|therapeut|health|enfermeir|pharma|laborant|biolog|chemi/i, 'Saúde e ciências', 'saude'],
+  [/laborat[oó]ri|laboratory|\blab\b|qu[íi]mic|amostra|microbiolog|cient[íi]fic|pesquisador/i, 'Laboratório e ciências', 'saude'],
+  [/educação (f[ií]sica|infantil|especial)|monitor[a]? (escolar|de aluno)|docente|pedagog|instrutor|educador|profesor/i, 'Educação e treinamento', 'educacao'],
+  [/teacher|professor|tutor|instructor|erzieher|lehrer|sozialpädagog|training|trainer/i, 'Educação e treinamento', 'educacao'],
+  [/warehouse|logisti|driver|fahrer|lager|supply chain|courier|fulfil|inventory|estoque|motorista/i, 'Logística e operações de campo', 'operacoes'],
+  [/(project|program(me)?|projekt).{0,12}(manager|lead|leiter|coordinator|management)|gerente de projetos?|scrum|\btpm\b|chief of staff/i, 'Gestão de projetos e programas', 'operacoes'],
+  [/operations|operações|strategy|estratégia|business analyst|consultant|berater|betrieb/i, 'Operações e estratégia', 'operacoes'],
+  [/engenh|ingenier|operador|operari|produção|producci[oó]n|radar|sensor|controls engineer|\bplc\b|qualidade|calidad|usinagem|metrolog|montador|ferramenteir|automação|automatiz|inspetor|inspector|t[eé]cnic[oa]\b|mec[aâá]nic|industrial/i, 'Produção e indústria', 'engenharia'],
+  [/back ?office|recepcion|secret[aá]ri|aprendiz|auxiliar|assistente|asistente|escritório|administrador|administra(ção|ción)/i, 'Administrativo', 'administrativo'],
+  [/\batendente\b|telefonista|\bsac\b/i, 'Atendimento ao cliente', 'atendimento'],
+  [/supervis(or[a]?|ão) (de )?operaciona|analista de (processos|projetos)|coordenador[a]? (de )?operaciona/i, 'Operações e estratégia', 'operacoes'],
+  [/\bajudante\b/i, 'Serviços auxiliares', 'operacoes'],
+  [/\bhotel|restaurant/i, 'Hotelaria', 'hotelaria'],
+  [/administrative|assistant|assistent|office manager|sachbearbeiter|receptionist|workplace|facilities|secretar|sekret|administrativ|kaufm|kauffrau/i, 'Administrativo', 'administrativo'],
+];
+export type CategoriaExtra = { id: string; nome: string; palavras: string[] };
+export function classificar(titulo: string, extras: CategoriaExtra[] = [], setor?: string): { profissao: string | null; area: string | null } {
+  // Palavras-chave definidas no painel administrativo têm prioridade sobre as regras padrão
+  const n = ` ${norm(titulo)} `;
+  for (const c of extras) if (c.palavras.some(p => p && n.includes(` ${norm(p)} `))) return { profissao: c.nome, area: Object.hasOwn(AREAS, c.id) ? c.id : null };
+  for (const [re, profissao, area] of R) if (re.test(titulo)) return { profissao, area };
+  // Sem profissão reconhecida no título, a função declarada pela empresa ainda indica a área
+  return { profissao: null, area: setor ? classificar(setor).area : null };
+}

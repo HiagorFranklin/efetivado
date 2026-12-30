@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+.npm-cache
+.env*
+# Gerados a cada coleta; não ficam no histórico
+public/dados
+public/vendor
+.teste
