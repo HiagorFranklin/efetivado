@@ -50,7 +50,7 @@ export const QUADROS_INICIAIS: Record<string, Quadro[]> = {
   greenhouse: 'spacex anthropic stripe databricks cloudflare mongodb okx datadog verkada hellofresh samsara canonical elastic okta toast waymo brex celonis roblox gitlab robinhood coinbase stone airbnb affirm adyen c6bank intercom reddit figma lyft pinterest asana twilio xpinc epicgames dropbox inter quintoandar instacart monzo duolingo moniepoint ebanx vtex hubspotjobs discord jumia razorpaysoftwareprivatelimited cultureamp appen wise n26 trivago contentful wildlifestudios groww careem btgpactual capco agibank ifoodcarreiras clara monks gympass getnet arcoeducacao wppmedia sumup ilia theknotworldwide jusbrasil bancopan exame incognia rga agilize vitta rdsourcing'.split(' ').map(slug => ({ slug, nome: NOMES_GH[slug] ?? '' })),
   smartrecruiters: Object.entries({ AccorHotel: 'AccorHotel', Accor: 'Accor', BoschGroup: 'Bosch', Experian: 'Experian', ContinentalGroupSectorContiTech: 'ContiTech', Continental: 'Continental', QIMA: 'QIMA', Eurofins: 'Eurofins', TurnerTownsend: 'Turner & Townsend', SGS: 'SGS', SyngentaGroup: 'Syngenta', Wabtec: 'Wabtec', Veolia: 'Veolia', Expeditors: 'Expeditors', 'O-I': 'O-I', NielsenIQ: 'NielsenIQ', AngloAmericanDeBeersGroup: 'Anglo American', AveryDennison: 'Avery Dennison', Ubisoft2: 'Ubisoft', AbbVie: 'AbbVie', Freshworks: 'Freshworks', 'Bosch-HomeComfort': 'Bosch Home Comfort', Endava: 'Endava' }).map(([slug, nome]) => ({ slug, nome })),
   lever: Object.entries({ veeva: 'Veeva', palantir: 'Palantir', zoox: 'Zoox', paytm: 'Paytm', octoenergy: 'Octopus Energy', ninjavan: 'Ninja Van', ciandt: 'CI&T', matchgroup: 'Match Group', meesho: 'Meesho', jumpcloud: 'JumpCloud', swile: 'Swile', cred: 'CRED', neon: 'Neon', kavak: 'Kavak', binance: 'Binance', flashapp: 'Flash', bv: 'Banco BV', lalamove: 'Lalamove', minders: 'Minders', starkbank: 'Stark Bank' }).map(([slug, nome]) => ({ slug, nome })),
-  teamtailor: [{ slug: 'leroymerlinbrasil', nome: 'Leroy Merlin' }, { slug: 'loft', nome: 'Loft' }],
+  teamtailor: [{ slug: 'leroymerlinbrasil', nome: 'Leroy Merlin' }, { slug: 'loft', nome: 'Loft' }, { slug: 'obramax', nome: 'Obramax' }],
   ashby: Object.entries({ openai: 'OpenAI', airwallex: 'Airwallex', snowflake: 'Snowflake', sierra: 'Sierra', ramp: 'Ramp', notion: 'Notion', cohere: 'Cohere', plaid: 'Plaid', supabase: 'Supabase', lovable: 'Lovable', elevenlabs: 'ElevenLabs', 'kraken.com': 'Kraken', replit: 'Replit', linear: 'Linear', synthesia: 'Synthesia', posthog: 'PostHog', quora: 'Quora', nubank: 'Nubank', tako: 'Tako', oyster: 'Oyster' }).map(([slug, nome]) => ({ slug, nome })),
 };
 
@@ -120,9 +120,9 @@ async function paginaHimalayas(u: string): Promise<J> {
 }
 async function himalayas(): Promise<Resultado> {
   const vagas: Bruta[] = [], falhas: string[] = []; let cursor = '';
-  // A lista geral só alcança as mais novas do mundo; esta busca traz todas as abertas ao Brasil escritas em português
-  for (let p = 1; p <= 250; p++) {
-    let j; try { j = await paginaHimalayas(`/search?country=BR&languages=pt&sort=recent&page=${p}`); } catch (e) { falhas.push(`busca do Brasil parou na página ${p}: ${(e as Error).message}`); break; }
+  // A lista geral só alcança as mais novas do mundo; esta busca traz todas as abertas a quem mora no Brasil, em qualquer idioma
+  for (let p = 1; p <= 500; p++) {
+    let j; try { j = await paginaHimalayas(`/search?country=BR&sort=recent&page=${p}`); } catch (e) { falhas.push(`busca do Brasil parou na página ${p}: ${(e as Error).message}`); break; }
     if (!j.jobs?.length) break; vagas.push(...j.jobs.map(lerHimalayas));
   }
   for (let i = 0; i < 75; i++) {
