@@ -31,12 +31,13 @@ const GEO = ['cont', 'pais', 'estado', 'cidade', 'raio', 'fora'] as const;
 const semGeo = (f: Filtros): Filtros => ({ ...f, cont: null, pais: null, estado: null, cidade: null, raio: null, fora: null });
 
 // Anúncio que lista dezenas de países é, na prática, mundial. Contá-lo em cada um
-// faria países sem nenhuma vaga própria parecerem ativos.
+// faria países sem nenhuma vaga própria parecerem ativos. O Brasil fica quando o anúncio o cita:
+// o site é para quem procura trabalho daqui (a página de fontes explica a diferença).
 const LIMITE_PAISES = 25;
 export function preparar(vagas: Vaga[]): Vaga[] {
   for (const v of vagas) {
     const np = new Set(v.locais.map(l => l.pais).filter(Boolean)).size;
-    if (np > LIMITE_PAISES) { v.global = np; v.locais = [...new Set(v.locais.map(l => l.cont).filter(Boolean))].map(cont => ({ pais: null, estado: null, cidade: null, lat: null, lon: null, cont })); }
+    if (np > LIMITE_PAISES) { v.global = np; const br = v.locais.filter(l => l.pais === 'BR').slice(0, 1); v.locais = [...br, ...[...new Set(v.locais.map(l => l.cont).filter(c => c && !(br.length && c === br[0].cont)))].map(cont => ({ pais: null, estado: null, cidade: null, lat: null, lon: null, cont }))]; }
     v.tituloN = ` ${norm(v.titulo)} `;
     v.busca = ` ${norm(`${v.titulo} ${v.empresa} ${v.profissao ?? ''} ${v.comps.join(' ')} ${v.localTexto ?? ''} ${v.locais.map(l => `${l.cidade ?? ''} ${nomeDoEstado(l.estado) ?? ''} ${l.pais ? PAISES.get(l.pais)!.nome : ''}`).join(' ')}`)} `;
   }

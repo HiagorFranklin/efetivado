@@ -52,3 +52,10 @@ test('relevância: a palavra digitada vem antes do sinônimo em outra língua', 
   const { pontos, termosDe } = await import('../src/lib/vagas/busca'); const p = (tituloN: string, dias: number) => pontos({ tituloN, data: AGORA - dias * DIA } as never, termosDe('motorista'), AGORA);
   assert.ok(p(' motorista de distribuicao ', 60) > p(' analista growth drivers ', 0));
 });
+test('anúncio aberto a dezenas de países: conta para o Brasil quando o cita, não para os outros', async () => {
+  const { preparar } = await import('../src/lib/vagas/agregador'); const l = (pais: string, cont: string) => ({ pais, estado: null, cidade: null, lat: 0, lon: 0, cont });
+  const outros = Array.from({ length: 30 }, (_, i) => l(`X${i}`, i % 2 ? 'EU' : 'SA')), faz = (locais: unknown[]) => preparar([{ titulo: 'a', empresa: 'b', comps: [], profissao: null, data: 1, locais } as never])[0];
+  const { PAISES } = await import('../src/lib/vagas/geo'); if (!PAISES.has('BR')) PAISES.set('BR', { code: 'BR', nome: 'Brasil', cont: 'SA', lat: 0, lon: 0 });
+  const com = faz([...outros, l('BR', 'SA')]), sem = faz(outros);
+  assert.deepEqual(com.locais.map(x => x.pais ?? x.cont).sort(), ['BR', 'EU']); assert.equal(com.global, 31); assert.ok(sem.locais.every(x => x.pais === null));
+});
